@@ -1,5 +1,20 @@
 <script setup>
+import { computed } from 'vue'
+import { useSearchStore } from '@/stores/searchStore'
 import AppNavbar from '@/components/AppNavbar.vue'
+import SearchBar from '@/components/SearchBar.vue'
+import ShowCard from '@/components/ShowCard.vue'
+import NoResults from '@/components/NoResults.vue'
+import SkeletonGrid from '@/components/SkeletonGrid.vue'
+
+const store = useSearchStore()
+
+const currentView = computed(() => {
+  if (store.isLoading) return 'loading'
+  if (store.results.length) return 'results'
+  if (store.hasSearched && !store.isLoading) return 'empty'
+  return 'idle'
+})
 </script>
 
 <template>
@@ -16,8 +31,40 @@ import AppNavbar from '@/components/AppNavbar.vue'
           <p class="text-body-1 mb-8" style="opacity: 0.65">
             Search thousands of shows &mdash; get ratings, genres, and details instantly.
           </p>
+          <SearchBar />
         </v-container>
       </section>
+
+      <v-container v-if="store.error" style="max-width: 640px">
+        <v-alert
+          type="error"
+          variant="tonal"
+          closable
+          class="mb-6"
+          @click:close="store.error = null"
+        >
+          {{ store.error }}
+        </v-alert>
+      </v-container>
+
+      <v-container class="pb-12">
+        <SkeletonGrid v-if="currentView === 'loading'" />
+
+        <v-row v-else-if="currentView === 'results'">
+          <v-col
+            v-for="show in store.results"
+            :key="show.id"
+            cols="12"
+            sm="6"
+            md="4"
+            lg="3"
+          >
+            <ShowCard :show="show" />
+          </v-col>
+        </v-row>
+
+        <NoResults v-else-if="currentView === 'empty'" :query="store.query" />
+      </v-container>
 
       <v-footer class="text-center d-flex flex-column pa-4" color="transparent">
         <p class="text-body-2" style="opacity: 0.45">
