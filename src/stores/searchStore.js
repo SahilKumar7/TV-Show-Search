@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { searchShows, cancelSearch } from '@/services/tvmazeApi'
+import { useDebouncedFn } from '@/composables/useDebounce'
 
 export const useSearchStore = defineStore('search', () => {
   const query = ref('')
@@ -9,13 +10,11 @@ export const useSearchStore = defineStore('search', () => {
   const error = ref(null)
   const hasSearched = ref(false)
 
-  let debounceTimer = null
-
   async function search(term) {
     if (term !== undefined) query.value = term
 
     error.value = null
-    clearTimeout(debounceTimer)
+    debouncedSearch.cancel()
 
     if (!query.value.trim()) {
       results.value = []
@@ -37,25 +36,34 @@ export const useSearchStore = defineStore('search', () => {
     }
   }
 
+  const debouncedSearch = useDebouncedFn(() => search(), 400)
+
   function onInput(term) {
     query.value = term
     if (!term.trim()) {
       results.value = []
       hasSearched.value = false
-      clearTimeout(debounceTimer)
+      debouncedSearch.cancel()
       return
     }
-    clearTimeout(debounceTimer)
-    debounceTimer = setTimeout(() => search(), 400)
+    debouncedSearch()
   }
 
   function clearSearch() {
-    clearTimeout(debounceTimer)
+    debouncedSearch.cancel()
     cancelSearch()
     query.value = ''
     results.value = []
     error.value = null
     hasSearched.value = false
+  }
+
+  function searchFromSuggestion(show) {
+    debouncedSearch.cancel()
+    query.value = show.name
+    hasSearched.value = true
+    error.value = null
+    search()
   }
 
   return {
@@ -67,5 +75,6 @@ export const useSearchStore = defineStore('search', () => {
     search,
     onInput,
     clearSearch,
+    searchFromSuggestion,
   }
 })
