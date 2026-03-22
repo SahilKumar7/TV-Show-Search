@@ -1,7 +1,12 @@
 <script setup>
+import { computed } from 'vue'
+
 const props = defineProps({
   show: { type: Object, required: true },
+  index: { type: Number, default: 0 },
 })
+
+const staggerDelay = computed(() => `${Math.min(props.index * 50, 400)}ms`)
 
 const FALLBACK_IMG = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="210" height="295" viewBox="0 0 210 295">'
@@ -21,6 +26,7 @@ function imgSrc(show) {
     :href="show.url"
     target="_blank"
     rel="noopener"
+    :style="{ animationDelay: staggerDelay }"
   >
     <v-img
       :src="imgSrc(show)"
@@ -61,6 +67,7 @@ function imgSrc(show) {
           size="x-small"
           color="secondary"
           variant="tonal"
+          class="genre-chip"
         >
           {{ genre }}
         </v-chip>
@@ -79,6 +86,8 @@ function imgSrc(show) {
   height: 100%;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: card-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--stagger, 0ms);
 }
 
 .show-card:hover {
@@ -92,5 +101,24 @@ function imgSrc(show) {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.genre-chip {
+  transition: transform 0.15s ease;
+}
+
+.genre-chip:hover {
+  transform: scale(1.08);
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 </style>
